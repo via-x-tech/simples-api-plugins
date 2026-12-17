@@ -181,6 +181,7 @@ Corpo:
 - Caminhão e ônibus podem mudar os eixos cobrados numa parada: `axles` em `waypoints[]` vale "a partir daqui" (um caminhão de 5 eixos que descarrega em Campinas e segue com 3). Em carro e moto, `waypoints[].axles` dá 422.
 - `departure_at`: data e hora da partida em ISO 8601 (sem fuso, vale horário de Brasília; sem o campo, vale agora). Define a data das tarifas e a hora em que o veículo passa em cada praça e pórtico, para as faixas de horário, o free flow e as restrições com janela. Aceita de 90 dias atrás até 60 dias à frente.
 - `tag`: com `true`, aplica o desconto TAG do free flow e das praças que o têm.
+- `route_preference`: o critério da rota. `fastest` (padrão) é a mais rápida para o veículo; `shortest`, a mais curta; `cheapest`, a de menor total de pedágio entre a mais rápida, a mais curta e uma que evita vias com pedágio. As restrições a pesados valem em todos, o preço é o mesmo, e a resposta devolve o critério em `route_preference`.
 
 Resposta (200), de São Bernardo do Campo a Santos, de carro:
 
@@ -425,7 +426,7 @@ export async function consultarPlaca(placa: string): Promise<Record<string, unkn
 Para um agente de IA usar a API direto, sem escrever código, existe o servidor MCP:
 
 - URL: `https://api.simplesapi.com.br/mcp`, transporte Streamable HTTP, com a mesma key no header `Authorization: Bearer`.
-- Ferramentas: `lookup_vehicle_by_plate` (consulta pela placa), `read_plates_from_image` (placas numa imagem, por `image_url` https ou `image_base64`), `get_balance` (saldo, grátis) e `calculate_toll_route` (pedágios de uma rota: `origin`, `destination`, `waypoints`, `vehicle` com `type` e `axles` ou `plate`, `departure_at` e `tag`, como em POST /v1/toll/route; a resposta vem sem a geometria).
+- Ferramentas: `lookup_vehicle_by_plate` (consulta pela placa), `read_plates_from_image` (placas numa imagem, por `image_url` https ou `image_base64`), `get_balance` (saldo, grátis) e `calculate_toll_route` (pedágios de uma rota: `origin`, `destination`, `waypoints`, `vehicle` com `type` e `axles` ou `plate`, `departure_at`, `tag` e `route_preference`, como em POST /v1/toll/route; a resposta vem sem a geometria).
 - A cobrança é igual à dos endpoints REST: a rota de pedágio custa R$ 0,10 por rota calculada.
 
 No Claude Code, o plugin instala esta skill e o servidor MCP juntos, e pede a key na instalação:
