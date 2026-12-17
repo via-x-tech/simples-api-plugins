@@ -181,7 +181,7 @@ Corpo:
 - Caminhão e ônibus podem mudar os eixos cobrados numa parada: `axles` em `waypoints[]` vale "a partir daqui" (um caminhão de 5 eixos que descarrega em Campinas e segue com 3). Em carro e moto, `waypoints[].axles` dá 422.
 - `departure_at`: data e hora da partida em ISO 8601 (sem fuso, vale horário de Brasília; sem o campo, vale agora). Define a data das tarifas e a hora em que o veículo passa em cada praça e pórtico, para as faixas de horário, o free flow e as restrições com janela. Aceita de 90 dias atrás até 60 dias à frente.
 - `tag`: com `true`, aplica o desconto TAG do free flow e das praças que o têm.
-- `route_preference`: o critério da rota. `fastest` (padrão) é a mais rápida para o veículo; `shortest`, a mais curta; `cheapest`, a de menor total de pedágio entre a mais rápida, a mais curta e uma que evita vias com pedágio (para caminhão e ônibus, sem desvios por estradas locais em volta de uma praça). As restrições a pesados valem em todos, o preço é o mesmo, e a resposta devolve o critério em `route_preference`.
+- `route_preference`: o critério da rota. `fastest` (padrão) é a mais rápida para o veículo; `shortest`, a mais curta (para caminhão e ônibus, a mais curta pelas rodovias, sem atalhos por estradas locais); `cheapest`, a de menor total de pedágio entre a mais rápida, a mais curta e uma que evita vias com pedágio (para caminhão e ônibus, sem desvios nem atalhos por estradas locais). As restrições a pesados valem em todos, o preço é o mesmo, e a resposta devolve o critério em `route_preference`.
 
 Resposta (200), de São Bernardo do Campo a Santos, de carro:
 
