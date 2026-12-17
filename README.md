@@ -40,7 +40,7 @@ Com a chave errada, o Claude Code não carrega as ferramentas: em `/mcp`, o serv
 
 ## Preços
 
-As chamadas pelo plugin custam o mesmo que a API REST: R$ 0,10 por consulta pela placa, R$ 0,10 por rota de pedágio calculada com todas as praças tarifadas e legal para o veículo, e R$ 0,05 por placa lida numa foto (mais R$ 0,10 por placa consultada, quando os dados do veículo são pedidos). A consulta de saldo é grátis. Os preços em vigor ficam em https://simplesapi.com.br/precos.
+As chamadas pelo plugin custam o mesmo que a API REST: R$ 0,10 por consulta pela placa, R$ 0,10 por rota de pedágio calculada, e R$ 0,05 por placa lida numa foto (mais R$ 0,10 por placa consultada, quando os dados do veículo são pedidos). A consulta de saldo é grátis. Os preços em vigor ficam em https://simplesapi.com.br/precos.
 
 ## Outros agentes
 

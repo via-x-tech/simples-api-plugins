@@ -218,13 +218,13 @@ Como ler a resposta:
 
 - `geometry` traz todos os pontos da rota (1.375 neste exemplo; acima estão só os dois primeiros), para desenhar no mapa.
 - `tolls`: as praças e as passagens de free flow, na ordem da rota. `price_cents` é a tarifa para a categoria do trecho (`category`, `axles`) e vem `null` quando a praça está sem tarifa vigente. Um item com `type: "free_flow"` (Dutra, na Região Metropolitana de São Paulo) traz em `free_flow` a entrada, a saída, os km e a hora da passagem (`free_flow.charged_at`, com `free_flow.hour` e `free_flow.day_type`); o `charged_at` do próprio item vem `null`. Nos pórticos da Rio-Santos, que vêm como praças (`type: "plaza"`), a hora da passagem fica no `charged_at` do item e `band` diz a faixa de preço usada (`standard` em dia útil, `weekend` em fim de semana e feriado).
-- `total_cents` soma tudo. `complete` vem `false` quando alguma praça ficou sem tarifa para a categoria ou está com a cobrança suspensa (aviso `TOLL_CHARGE_SUSPENDED` em `warnings`), e aí a rota não é cobrada. O aviso `TOLL_PRICE_UNDER_REVIEW` diz que a fonte do preço de uma praça está em revisão; o preço é mantido e a rota segue completa.
-- `routing_profile` e `legal`: caminhão e ônibus são roteados com perfil próprio (dimensões típicas pelos eixos cobrados) e desviam das restrições a pesados em vigor na hora em que passariam por elas. `restrictions[]` lista as regras que moldaram a rota (`honored: true`) e as que a rota ainda atravessa (`honored: false`), cada uma com `kind`, `road`, `city`, `state`, `window` e `message`. Quando não há caminho que respeite as regras, vem a rota de um carro com `legal: false`, o aviso `TRUCK_RULE_UNAVOIDABLE` e sem cobrança. Carro e moto sempre vêm com `restrictions: []`.
+- `total_cents` soma tudo. `complete` vem `false` quando alguma praça ficou sem tarifa para a categoria ou está com a cobrança suspensa (aviso `TOLL_CHARGE_SUSPENDED` em `warnings`). O aviso `TOLL_PRICE_UNDER_REVIEW` diz que a fonte do preço de uma praça está em revisão; o preço é mantido e a rota segue completa.
+- `routing_profile` e `legal`: caminhão e ônibus são roteados com perfil próprio (dimensões típicas pelos eixos cobrados) e desviam das restrições a pesados em vigor na hora em que passariam por elas. `restrictions[]` lista as regras que moldaram a rota (`honored: true`) e as que a rota ainda atravessa (`honored: false`), cada uma com `kind`, `road`, `city`, `state`, `window` e `message`. Quando não há caminho que respeite as regras, vem `legal: false` com o aviso `TRUCK_RULE_UNAVOIDABLE`; se o motor não acha caminho nenhum para o veículo, a rota mostrada é a de um carro. Carro e moto sempre vêm com `restrictions: []`.
 - `vehicle.stretches` numera os trechos pelos pontos do pedido: 0 é a origem, 1 a n as paradas, n+1 o destino. Cada item de `tolls` diz a categoria e os eixos cobrados no seu trecho.
 
 O mesmo trajeto com `{"type": "truck", "axles": 5}` devolve `routing_profile: "truck"`, `category: "commercial_5"` e R$ 101,50 no pórtico Riacho Grande Sul, descendo pela Anchieta, porque a Imigrantes proíbe pesados na descida.
 
-Custa R$ 0,10 por rota calculada com todas as praças tarifadas (`complete: true`) e legal para o veículo (`legal: true`), inclusive rota sem pedágio. Com `plate`, mais R$ 0,10 pelos dados do veículo, no mesmo lançamento (R$ 0,20 no total). Rota incompleta ou sem caminho legal não é cobrada; com `plate`, cobra só os R$ 0,10 dos dados, que vêm na resposta. Sem rota entre os pontos (404), placa sem dados (404, `VEHICLE_NOT_FOUND`), dados inválidos (422) e cálculo ou consulta indisponível (503) não são cobrados.
+Custa R$ 0,10 por rota calculada, inclusive rota sem pedágio, incompleta (`complete: false`) ou sem caminho legal (`legal: false`). Com `plate`, mais R$ 0,10 pelos dados do veículo, no mesmo lançamento (R$ 0,20 no total). Sem rota entre os pontos (404), placa sem dados (404, `VEHICLE_NOT_FOUND`), dados inválidos (422) e cálculo ou consulta indisponível (503) não são cobrados.
 
 ## Erros
 
@@ -268,7 +268,7 @@ Há dois jeitos de pagar, na mesma conta e com a mesma API key: o plano mensal e
 - Leitura de placas (`POST /v1/ocr/plate`): R$ 0,05 por placa lida.
 - Dados do veículo junto com a leitura (`"include_vehicle_info": true`): mais R$ 0,10 por placa consultada, R$ 0,15 no total.
 - Consulta pela placa (`POST /v1/vehicle/plate`): R$ 0,10 por consulta, com ou sem dados retornados.
-- Pedágios de uma rota (`POST /v1/toll/route`): R$ 0,10 por rota calculada com todas as praças tarifadas e legal para o veículo, inclusive rota sem pedágio; com placa, mais R$ 0,10 pelos dados do veículo.
+- Pedágios de uma rota (`POST /v1/toll/route`): R$ 0,10 por rota calculada, inclusive rota sem pedágio, incompleta ou sem caminho legal; com placa, mais R$ 0,10 pelos dados do veículo.
 - Saldo (`GET /v1/billing/balance`): grátis.
 - A conta nova ganha R$ 5,00 de crédito grátis. A recarga é feita no painel, via Mercado Pago (Pix ou cartão), com mínimo de R$ 20,00.
 
@@ -426,7 +426,7 @@ Para um agente de IA usar a API direto, sem escrever código, existe o servidor 
 
 - URL: `https://api.simplesapi.com.br/mcp`, transporte Streamable HTTP, com a mesma key no header `Authorization: Bearer`.
 - Ferramentas: `lookup_vehicle_by_plate` (consulta pela placa), `read_plates_from_image` (placas numa imagem, por `image_url` https ou `image_base64`), `get_balance` (saldo, grátis) e `calculate_toll_route` (pedágios de uma rota: `origin`, `destination`, `waypoints`, `vehicle` com `type` e `axles` ou `plate`, `departure_at` e `tag`, como em POST /v1/toll/route; a resposta vem sem a geometria).
-- A cobrança é igual à dos endpoints REST: a rota de pedágio custa R$ 0,10 quando sai completa e legal para o veículo.
+- A cobrança é igual à dos endpoints REST: a rota de pedágio custa R$ 0,10 por rota calculada.
 
 No Claude Code, o plugin instala esta skill e o servidor MCP juntos, e pede a key na instalação:
 
