@@ -179,9 +179,10 @@ Corpo:
 - `origin` e `destination`: coordenadas WGS84. `waypoints` são as paradas no caminho, na ordem, cada uma com `lat` e `lng`.
 - `vehicle`: informe `type` (`car`, `motorcycle`, `truck` ou `bus`) e `axles`, ou a `plate`. Pela placa, o tipo e os eixos vêm da consulta veicular, e `axles` substitui os eixos da consulta (a placa do cavalo mecânico não diz os eixos da carreta). `articulated` (opcional) diz se o veículo é articulado, para as restrições que separam articulado de rígido.
 - Caminhão e ônibus podem mudar os eixos cobrados numa parada: `axles` em `waypoints[]` vale "a partir daqui" (um caminhão de 5 eixos que descarrega em Campinas e segue com 3). Em carro e moto, `waypoints[].axles` dá 422.
-- `departure_at`: data e hora da partida em ISO 8601 (sem fuso, vale horário de Brasília; sem o campo, vale agora). Define a data das tarifas e a hora em que o veículo passa em cada praça e pórtico, para as faixas de horário, o free flow e as restrições com janela. Aceita de 90 dias atrás até 60 dias à frente.
+- `departure_at`: data e hora da partida em ISO 8601 (sem fuso, vale horário de Brasília), ou `"now"` para a hora da chamada. Define a data das tarifas e a hora em que o veículo passa em cada praça e pórtico, para as faixas de horário, o free flow e as restrições com janela. Aceita de 90 dias atrás até 60 dias à frente. Sem o campo, a cotação usa o preço de dia útil com as tarifas de hoje (sem as faixas de fim de semana e feriado; o free flow cobrado por horário, no horário mais caro do dia útil), as restrições de horário valem na hora da chamada, e a resposta traz `working_day_prices: true`.
 - `tag`: com `true`, aplica o desconto TAG do free flow e das praças que o têm.
 - `route_preference`: o critério da rota. `fastest` (padrão) é a mais rápida para o veículo; `shortest`, a mais curta (para caminhão e ônibus, a mais curta pelas rodovias, sem atalhos por estradas locais); `cheapest`, a de menor total de pedágio entre a mais rápida, a mais curta e uma que evita vias com pedágio (para caminhão e ônibus, sem desvios nem atalhos por estradas locais). As restrições a pesados valem em todos, o preço é o mesmo, e a resposta devolve o critério em `route_preference`.
+- `time_restrictions`: para caminhão e ônibus. `at_passing_time` (padrão) aplica cada restrição de horário na hora da passagem; `always` trata as restrições de horário de dia útil (como a ZMRC e as marginais de São Paulo) como fechadas a qualquer hora, e a rota não depende da hora da partida: é o modo de uma cotação sem horário. As de feriado, de fim de semana e as sazonais seguem na hora da passagem. A resposta devolve o modo em `time_restrictions`.
 
 Resposta (200), de São Bernardo do Campo a Santos, de carro:
 
@@ -285,7 +286,7 @@ Os preços em vigor ficam em https://simplesapi.com.br/precos.
 6. **Em lotes**, confira o saldo antes, mantenha no máximo 100 requisições por minuto (uma fila com uma chamada a cada 0,6 s basta) e pare no primeiro 402.
 7. **Use um timeout de 30 s** por requisição. A maioria das respostas chega em poucos segundos.
 8. **No OCR**, envie fotos comprimidas (JPEG) e use `include_vehicle_info` só quando precisar dos dados, porque cada placa consultada custa mais R$ 0,10.
-9. **Na rota de pedágio**, mande `departure_at` quando a viagem não é agora: as faixas de horário, o free flow e as restrições a pesados dependem da hora da passagem. Trate `complete: false` e `legal: false` como "sem preço fechado", nunca como total zero.
+9. **Na rota de pedágio**, mande `departure_at` quando a viagem tem data (ou `"now"` quando é agora): as faixas de horário, o free flow e as restrições a pesados dependem da hora da passagem. Sem o campo, a cotação usa o preço de dia útil; numa cotação sem horário, use também `time_restrictions: "always"`. Trate `complete: false` e `legal: false` como "sem preço fechado", nunca como total zero.
 
 ## Exemplos
 
@@ -426,7 +427,7 @@ export async function consultarPlaca(placa: string): Promise<Record<string, unkn
 Para um agente de IA usar a API direto, sem escrever código, existe o servidor MCP:
 
 - URL: `https://api.simplesapi.com.br/mcp`, transporte Streamable HTTP, com a mesma key no header `Authorization: Bearer`.
-- Ferramentas: `lookup_vehicle_by_plate` (consulta pela placa), `read_plates_from_image` (placas numa imagem, por `image_url` https ou `image_base64`), `get_balance` (saldo, grátis) e `calculate_toll_route` (pedágios de uma rota: `origin`, `destination`, `waypoints`, `vehicle` com `type` e `axles` ou `plate`, `departure_at`, `tag` e `route_preference`, como em POST /v1/toll/route; a resposta vem sem a geometria).
+- Ferramentas: `lookup_vehicle_by_plate` (consulta pela placa), `read_plates_from_image` (placas numa imagem, por `image_url` https ou `image_base64`), `get_balance` (saldo, grátis) e `calculate_toll_route` (pedágios de uma rota: `origin`, `destination`, `waypoints`, `vehicle` com `type` e `axles` ou `plate`, `departure_at`, `tag`, `route_preference` e `time_restrictions`, como em POST /v1/toll/route; a resposta vem sem a geometria).
 - A cobrança é igual à dos endpoints REST: a rota de pedágio custa R$ 0,10 por rota calculada.
 
 No Claude Code, o plugin instala esta skill e o servidor MCP juntos, e pede a key na instalação:
